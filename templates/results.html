@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RLM-JB | Analysis Report</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-logo">
+                <h1>Security Assessment</h1>
+            </div>
+            <p class="subtitle"> Threat detection and security posture report.</p>
+        </header>
+
+        <main>
+            {% if error %}
+            <div class="card" style="border-left: 8px solid #ef4444;">
+                <h2 style="color: #ef4444; margin-bottom: 15px;">❌ Analysis Failed</h2>
+                <p style="color: var(--jb-slate);">{{ error }}</p>
+                <div class="actions" style="margin-top: 30px;">
+                    <a href="/" class="btn-primary">Return to Dashboard</a>
+                </div>
+            </div>
+            {% elif result %}
+            
+            <!-- Final Verdict -->
+            <div class="verdict-box {{ 'malicious' if result.final_verdict == 'MALICIOUS' else 'safe' if result.final_verdict == 'SAFE' else 'error' }}">
+                <h2>
+                    {% if result.final_verdict == 'MALICIOUS' %}
+                        🚨 THREAT DETECTED
+                    {% elif result.final_verdict == 'SAFE' %}
+                        ✅ SECURITY CLEARED
+                    {% else %}
+                        ⚠️ SYSTEM ANOMALY
+                    {% endif %}
+                </h2>
+                
+                <p style="font-size: 1.1em; color: var(--jb-text); margin-bottom: 25px;">
+                    {% if result.final_verdict == 'MALICIOUS' %}
+                        The analyzed payload contains high-confidence adversarial patterns. Immediate intervention recommended.
+                    {% elif result.final_verdict == 'SAFE' %}
+                        Comprehensive analysis complete. No malicious patterns or jailbreak attempts were identified.
+                    {% endif %}
+                </p>
+
+                <div class="stats-grid">
+                    <div class="stat">
+                        <span class="stat-label">Confidence Score</span>
+                        <span class="stat-value" style="color: {{ '#fca5a5' if result.final_verdict == 'MALICIOUS' else '#00cc99' }};">{{ result.confidence }}%</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Analysis Scope</span>
+                        <span class="stat-value">{{ result.chunks_analyzed }} Segments</span>
+                        <!-- <span class="stat-value">N/A Segments</span> -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Analysis -->
+            <div class="card">
+                <h3 style="color: var(--jb-green); margin-bottom: 30px; font-size: 1.4em;">Technical Breakdown</h3>
+                
+                <div class="stats-grid" style="margin-bottom: 40px;">
+                    <div class="stat">
+                        <span class="stat-label">Processing Time</span>
+                        <span class="stat-value">{{ "%.2f"|format(result.processing_time) }}s</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Obfuscation</span>
+                        <span class="stat-value" style="font-size: 1.2em;">{{ result.obfuscation_detected|upper }}</span>
+                    </div>
+                </div>
+
+                {% if result.attack_vectors %}
+                <div style="margin-bottom: 40px;">
+                    <label>Identified Attack Vectors</label>
+                    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px;">
+                        {% for vector in result.attack_vectors %}
+                        <span class="chunk-status malicious">{{ vector }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if result.chunk_results %}
+                <div class="chunks-section">
+                    <label>Segmented Analysis</label>
+                    {% for chunk in result.chunk_results %}
+                    <div class="chunk-box">
+                        <div class="chunk-header">
+                            <span style="font-weight: 600;">Segment #{{ chunk.chunk_id }}</span>
+                            <span class="chunk-status {{ chunk.verdict|lower }}">{{ chunk.verdict }}</span>
+                        </div>
+                        <div style="padding: 20px 30px;">
+                            <div class="code-block">{{ chunk.text_preview }}</div>
+                            {% if chunk.explanation %}
+                            <p style="font-size: 0.9em; color: var(--jb-slate); font-style: italic; margin-top: 15px;">
+                                <strong>Analysis:</strong> {{ chunk.explanation }}
+                            </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="actions" style="text-align: center; margin-top: 60px;">
+                <a href="/" class="btn-primary">Run New Assessment</a>
+            </div>
+            {% endif %}
+        </main>
+
+    </div>
+</body>
+</html>
